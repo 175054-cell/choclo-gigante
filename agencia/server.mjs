@@ -9,8 +9,9 @@ import { ExactStellarScheme } from "@x402/stellar/exact/server";
 import { getAddressCredentials } from "@x402/stellar";
 import { Address, Networks, TransactionBuilder } from "@stellar/stellar-sdk";
 import { ROOT, CONFIG } from "../scripts/lib.mjs";
-import { estado, registrarCompra, comprasDe, rutaDatos } from "./store.mjs";
+import { estado, registrarCompra, comprasDe, rutaDatos, reiniciarJuego } from "./store.mjs";
 import { dispensador } from "./dispensador.mjs";
+import { crearAcusar } from "./acusar.mjs";
 
 // ─── Configuración ──────────────────────────────────────────────────────────
 
@@ -56,8 +57,12 @@ export function pagadorDesdePayload(paymentPayload) {
     const tx = TransactionBuilder.fromXDR(paymentPayload.payload.transaction, Networks.TESTNET);
     for (const op of tx.operations) {
       for (const auth of op.auth ?? []) {
-        const cred = getAddressCredentials(auth.credentials());
-        if (cred) return Address.fromScAddress(cred.address()).toString();
+        // stellar-sdk 17.5 entrega objetos planos ({ type, addressV2: { address } });
+        // versiones anteriores, objetos XDR con métodos. Aceptamos las dos formas.
+        const cred = typeof auth.credentials === "function" ? auth.credentials() : auth.credentials;
+        let sc = cred?.addressV2?.address ?? (typeof cred?.address === "object" ? (cred.address.address ?? cred.address) : undefined);
+        if (!sc) sc = getAddressCredentials(cred)?.address();
+        if (sc) return Address.fromScAddress(sc).toString();
       }
     }
   } catch {
@@ -65,6 +70,11 @@ export function pagadorDesdePayload(paymentPayload) {
   }
   return undefined;
 }
+
+// /acusar: precio fijo, 2 intentos por cuenta (ver agencia/acusar.mjs)
+rutasPagadas["POST /acusar"] = cobro(caso.acusar.precio, "Acusar a un sospechoso (máx. 2 intentos)");
+const acusar = crearAcusar({ caso, sal: process.env.SAL_CULPABLE, pagadorDesdePayload });
+acusar.instalarHooks(resourceServer);
 
 // Después de cada pago liquidado en Stellar: anotamos quién compró qué.
 resourceServer.onAfterSettle(async (ctx) => {
@@ -119,6 +129,14 @@ app.get("/compras/:cuenta", (req, res) => res.json({ cuenta: req.params.cuenta, 
 
 app.use(dispensador);
 
+// Solo el facilitador (ADMIN_TOKEN): deja el ranking en cero antes del taller.
+app.post("/admin/reiniciar", (req, res) => {
+  const token = process.env.ADMIN_TOKEN;
+  if (!token || req.get("authorization") !== `Bearer ${token}`) return res.status(401).json({ error: "No autorizado" });
+  res.json({ ok: true, copia: reiniciarJuego() });
+});
+acusar.instalarRutasLibres(app);
+
 // A partir de aquí, las rutas listadas en rutasPagadas responden 402 hasta que llegue un pago válido.
 app.use(paymentMiddleware(rutasPagadas, resourceServer));
 
@@ -133,6 +151,8 @@ app.get("/interrogar/:id", (req, res) => {
   if (!i) return res.status(404).json({ error: "Ese sospechoso no existe. Revisa GET /catalogo." });
   res.json({ sospechoso: i.id, nombre: sospechosos.get(i.id)?.nombre, testimonio: i.texto });
 });
+
+app.post("/acusar", acusar.handler);
 
 app.listen(PORT, () => {
   console.log(`🌽 Agencia de Pistas escuchando en el puerto ${PORT}`);

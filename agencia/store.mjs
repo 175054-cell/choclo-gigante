@@ -30,6 +30,17 @@ export function registrarCompra(compra) {
   evento("compra", compra);
 }
 
+/** Borra compras y acusaciones (guarda una copia antes). El registro del dispensador se mantiene. */
+export function reiniciarJuego() {
+  const copia = join(DIR, `estado-${new Date().toISOString().replace(/[:.]/g, "-")}.json`);
+  writeFileSync(copia, JSON.stringify(estado, null, 2));
+  estado.compras = [];
+  estado.acusaciones = {};
+  guardar();
+  evento("reinicio", { copia });
+  return copia;
+}
+
 export function comprasDe(cuenta) {
   return estado.compras.filter((x) => x.cuenta === cuenta);
 }

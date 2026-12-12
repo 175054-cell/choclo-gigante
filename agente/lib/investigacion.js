@@ -61,10 +61,16 @@ export async function crearInvestigacion() {
     if (intentos && intentos.quedan <= 0) return { pagado: false, rechazado: "La Agencia dice que ya no te quedan intentos." };
 
     const t0 = Date.now();
-    const r = await comprador.pedir("POST", "/acusar", { body: { sospechoso }, maxMonto: restante(), avisar: narrar });
+    const body = { sospechoso, detective: detective.nombre, placa: detective.placa };
+    const r = await comprador.pedir("POST", "/acusar", { body, maxMonto: restante(), avisar: narrar });
     if (r.status === 404) {
       return { pagado: false, rechazado: "La Agencia todavía no abre las acusaciones. Espera la señal del facilitador." };
     }
+    const motivos = {
+      sin_intentos: "La Agencia dice que ya usaste tus 2 intentos. No se cobró nada.",
+      caso_resuelto: "La Agencia dice que ya resolviste el caso. No se cobró nada.",
+    };
+    if (!r.pagado && motivos[r.datos?.error]) return { pagado: false, rechazado: motivos[r.datos.error] };
     narrarResultado(r, (Date.now() - t0) / 1000);
     if (r.pagado) {
       libro.anotarAcusacion({ sospechoso, monto: r.monto, tx: r.tx, acierto: !!r.datos?.acierto, intento: r.datos?.intento, puesto: r.datos?.puesto ?? null });

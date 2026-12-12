@@ -19,6 +19,7 @@
     "agencia:start": "node agencia/server.mjs",
     "agencia:setup": "node --env-file-if-exists=agencia/.env agencia/setup.mjs",
     "agencia:humo": "node agencia/humo.mjs",
+    "agencia:reiniciar": "node --env-file-if-exists=agencia/.env agencia/reiniciar.mjs",
     "agencia:revelar": "node --env-file-if-exists=agencia/.env agencia/revelar.mjs"
   },
   "dependencies": {
