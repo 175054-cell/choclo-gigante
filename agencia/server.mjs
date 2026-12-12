@@ -104,7 +104,17 @@ app.get("/", (_req, res) =>
   res.json({ agencia: caso.titulo, mensaje: "Bienvenido, detective. Empieza por GET /catalogo (es gratis).", catalogo: "/catalogo" }),
 );
 
-app.get("/salud", (_req, res) => res.json({ ok: true, red: NETWORK, compras: estado.compras.length }));
+app.get("/salud", (_req, res) =>
+  res.json({
+    ok: true,
+    red: NETWORK,
+    compras: estado.compras.length,
+    cobrado: Math.round(estado.compras.reduce((s, x) => s + x.monto, 0) * 1e7) / 1e7,
+  }),
+);
+
+// Tablero para proyectar (solo lee /ranking y /salud)
+app.use("/tablero", express.static(join(ROOT, "frontend")));
 
 app.get("/catalogo", (_req, res) =>
   res.json({

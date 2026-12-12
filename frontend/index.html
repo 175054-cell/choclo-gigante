@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tablero · El Caso del Choclo Gigante</title>
+<style>
+  :root {
+    --fondo: #14110b; --panel: #1f1a10; --borde: #3a3020; --texto: #f6efdc; --suave: #b9ab88;
+    --maiz: #f5c542; --morado: #8e5cc8; --verde: #6fcf7f; --rojo: #e8705f;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fondo); color: var(--texto); font: 18px/1.4 system-ui, "Segoe UI", sans-serif; }
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 1.5rem 2.5rem 0.5rem; }
+  h1 { margin: 0; font-size: 2.4rem; letter-spacing: -0.02em; }
+  h1 span { color: var(--maiz); }
+  .sub { color: var(--suave); font-size: 1rem; }
+  main { display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; padding: 1rem 2.5rem 2.5rem; }
+  section { background: var(--panel); border: 1px solid var(--borde); border-radius: 14px; padding: 1.25rem 1.5rem; }
+  h2 { margin: 0 0 0.75rem; font-size: 1.1rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--suave); }
+  .podio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1.25rem; }
+  .medalla { border-radius: 12px; padding: 1rem; background: #2a2315; text-align: center; min-height: 8.5rem; }
+  .medalla .icono { font-size: 2.4rem; }
+  .medalla .nombre { font-size: 1.35rem; font-weight: 700; margin-top: 0.25rem; overflow-wrap: anywhere; }
+  .medalla .datos { color: var(--suave); font-size: 0.95rem; }
+  .medalla.vacia { opacity: 0.35; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  td, th { padding: 0.45rem 0.4rem; text-align: left; border-bottom: 1px solid var(--borde); }
+  th { color: var(--suave); font-weight: 500; font-size: 0.9rem; }
+  .num { text-align: right; }
+  .i1 { color: var(--verde); } .i2 { color: var(--maiz); }
+  .cifras { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 1.25rem; }
+  .cifra { background: #2a2315; border-radius: 10px; padding: 0.75rem 1rem; }
+  .cifra b { display: block; font-size: 2.2rem; color: var(--maiz); font-variant-numeric: tabular-nums; }
+  .cifra.mal b { color: var(--rojo); }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.4rem 0; border-bottom: 1px solid var(--borde); }
+  li span:last-child { color: var(--verde); font-variant-numeric: tabular-nums; }
+  .vacio { color: var(--suave); font-style: italic; }
+  footer { padding: 0 2.5rem 1.5rem; color: var(--suave); font-size: 0.85rem; }
+  .error { color: var(--rojo); }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } .podio { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>🌽 El Caso del <span>Choclo Gigante</span></h1>
+    <div class="sub">Stellar AI Lab · Cusco · pagos x402 en Stellar testnet</div>
+  </div>
+  <div class="sub" id="estado">Conectando...</div>
+</header>
+<main>
+  <section>
+    <h2>🏆 Ranking</h2>
+    <div class="podio" id="podio"></div>
+    <table>
+      <thead><tr><th>#</th><th>Detective</th><th>Placa</th><th>Intento</th><th class="num">Gasto (USDC)</th></tr></thead>
+      <tbody id="tabla"></tbody>
+    </table>
+  </section>
+  <section>
+    <div class="cifras">
+      <div class="cifra"><b id="resueltos">0</b>casos resueltos</div>
+      <div class="cifra mal"><b id="fallidos">0</b>acusaciones fallidas</div>
+      <div class="cifra"><b id="pagos">0</b>pagos x402 liquidados</div>
+      <div class="cifra"><b id="usdc">0</b>USDC cobrados</div>
+    </div>
+    <h2>💡 Detective eficiente</h2>
+    <ul id="eficientes"></ul>
+  </section>
+</main>
+<footer>Se actualiza cada 5 segundos. Primero quien acierta en el intento 1; entre iguales, quien liquidó antes.</footer>
+<script>
+  // Con ?agencia=https://... se puede abrir el tablero desde otro sitio; por defecto usa la misma Agencia.
+  const BASE = (new URLSearchParams(location.search).get("agencia") || "").replace(/\/+$/, "");
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const fmt = (n) => Number(Number(n).toFixed(4));
+
+  function pintar(datos, salud) {
+    const r = datos.ranking;
+    const medallas = ["🥇", "🥈", "🥉"];
+    $("podio").innerHTML = medallas.map((m, i) => {
+      const f = r[i];
+      return f
+        ? `<div class="medalla"><div class="icono">${m}</div><div class="nombre">${esc(f.nombre || "Detective")}</div><div class="datos">placa ${esc(f.placa || "?")} · intento ${f.intento} · ${fmt(f.gasto)} USDC</div></div>`
+        : `<div class="medalla vacia"><div class="icono">${m}</div><div class="datos">¿quién será?</div></div>`;
+    }).join("");
+    $("tabla").innerHTML = r.length
+      ? r.map((f) => `<tr><td>${f.puesto}</td><td>${esc(f.nombre || "Detective")}</td><td>${esc(f.placa || "")}</td><td class="i${f.intento}">${f.intento}.º</td><td class="num">${fmt(f.gasto)}</td></tr>`).join("")
+      : `<tr><td colspan="5" class="vacio">Nadie resolvió el caso todavía...</td></tr>`;
+    $("eficientes").innerHTML = datos.eficientes.length
+      ? datos.eficientes.map((f) => `<li><span>${esc(f.nombre || "Detective")} <small>(${esc(f.placa || "?")})</small></span><span>${fmt(f.gasto)} USDC</span></li>`).join("")
+      : `<li class="vacio">Aún nadie.</li>`;
+    $("resueltos").textContent = r.length;
+    $("fallidos").textContent = datos.intentosFallidos;
+    $("pagos").textContent = salud.compras ?? "—";
+    $("usdc").textContent = salud.cobrado != null ? fmt(salud.cobrado) : "—";
+    $("estado").textContent = `Actualizado ${new Date(datos.actualizado).toLocaleTimeString("es-PE")}`;
+    $("estado").classList.remove("error");
+  }
+
+  async function actualizar() {
+    try {
+      const [datos, salud] = await Promise.all([
+        fetch(`${BASE}/ranking`, { cache: "no-store" }).then((r) => r.json()),
+        fetch(`${BASE}/salud`, { cache: "no-store" }).then((r) => r.json()),
+      ]);
+      pintar(datos, salud);
+    } catch {
+      $("estado").textContent = "Sin conexión con la Agencia, reintentando...";
+      $("estado").classList.add("error");
+    }
+  }
+  actualizar();
+  setInterval(actualizar, 5000);
+</script>
+</body>
+</html>
