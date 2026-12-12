@@ -21,6 +21,17 @@ Tu agente tiene una billetera con un poco de USDC de prueba. Para investigar, le
 | **Stellar Expert** | Explorador público de la blockchain. Ahí cualquiera puede ver cada pago. |
 | **Commit / push** | Commit es guardar una foto de tus cambios en Git. Push es subir esas fotos a tu fork en GitHub. |
 
+## Si algo falla
+
+| Problema | Qué hacer |
+|---|---|
+| `pnpm check` no conecta con la Agencia | Revisa tu internet. Si sigue, avísale al facilitador. |
+| `setup:cuenta` dice que el código es incorrecto | Pide el código del taller de nuevo y repite `pnpm setup:cuenta`. Tu cuenta no se pierde. |
+| El agente con IA da error de API key o de límite | Usa `pnpm agente:manual`: el pago y los commits funcionan igual. |
+| `git push` pide permisos | Asegúrate de estar en el Codespace de **tu fork**, no del repo original. |
+
+> Nunca compartas tu archivo `.env`: tiene tu clave secreta (S...) y tu API key. Ya está en `.gitignore`.
+
 ## Pasos
 
 1. **Haz fork** de este repo (botón *Fork*, arriba a la derecha).
@@ -55,9 +66,16 @@ Tu agente tiene una billetera con un poco de USDC de prueba. Para investigar, le
    ```bash
    pnpm caso:cerrar
    ```
-10. **Commit 2 y push a tu fork** (el paso más importante: sin esto no entras a premios):
+10. **Commit 2 y push a tu fork** (el paso más importante: sin esto no entras a premios). `pnpm caso:cerrar` te muestra estos comandos con tu nombre ya puesto:
     ```bash
     git add INFORME_DETECTIVE.md
     git commit -m "Caso cerrado: <tu nombre de detective>"
+    git push
+    ```
+    Revisa en GitHub que tus commits estén en **tu fork**.
+11. **Reto extra (opcional, premio "Detective eficiente"):** mejora la estrategia de gasto en `agente/mi-detective.js` (TODO 3) para resolver el caso gastando menos, corre de nuevo `pnpm caso:cerrar` y haz el commit 3 y push:
+    ```bash
+    git add agente/mi-detective.js INFORME_DETECTIVE.md
+    git commit -m "Detective eficiente: <tu nombre de detective>"
     git push
     ```
