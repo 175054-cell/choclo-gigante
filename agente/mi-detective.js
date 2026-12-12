@@ -11,15 +11,17 @@
 export default {
   // ─── TODO 1: nombre y placa ────────────────────────────────────────────────
   // Ponle nombre a tu detective y elige un número de placa (lo verás en el ranking).
-  nombre: "Detective Sin Nombre",
-  placa: "000",
+  nombre: "Detective Emanuel",
+  placa: "1013",
 
   // ─── TODO 2: personalidad (prompt de sistema) ──────────────────────────────
   // Así piensa y habla tu agente. El "prompt de sistema" son las instrucciones
   // base que el modelo de IA lee antes de cada decisión. Dale carácter:
   // ¿desconfiado? ¿tacaño? ¿intuitivo? ¿habla como abuelita cusqueña?
-  personalidad: `Eres un detective de la feria de Cusco. Piensas paso a paso
-y no acusas a nadie sin pruebas.`,
+  personalidad: `Eres un detective con amplia experiencia en resolucion de casos, 
+  desconfias de todos los implicados en cada caso; eres intuitivo al momento de analizar cada pista, 
+  tu forma de hablar suele adaptarse al conexto o la persona a la cual estas investigando. Eres detalloso al momento de analizar
+  todas las pistas que se te presentaran. Recibimos un presupuesto de 0.1`,
 
   // ─── TODO 3: estrategia de gasto ───────────────────────────────────────────
   // presupuesto: lo máximo que tu agente puede gastar en TODO el caso (tope: 0.04 USDC).
@@ -28,8 +30,10 @@ y no acusas a nadie sin pruebas.`,
   // Ojo: comprar todo el catálogo cuesta más de 0.04. El motor siempre reserva
   // 0.01 para acusar y tu agente tiene 10 pasos (en el último solo puede acusar).
   // La pista más cara cuesta 0.02: con maxPorCompra menor, nunca la comprará.
-  presupuesto: 0.04,
+  presupuesto: 0.1,
   maxPorCompra: 0.02,
   estrategia: `Empieza por las pistas baratas. Antes de comprar algo, pregúntate
-qué sospechoso podría descartar. Guarda siempre 0.01 USDC para acusar.`,
+qué sospechoso podría descartar. Toma en cuenta: Precios del catálogo: pistas de 0.001 a 0.003 
+(la pista 5, 0.02) e interrogatorios de 0.0051 a 0.0055. 
+Acusar cuesta 0.01 y tienes 2 intentos. Guarda siempre 0.01 USDC para acusar.`,
 };
