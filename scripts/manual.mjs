@@ -27,7 +27,15 @@ function menu() {
     const hecho = libro.compro(o.ruta) ? c.green(" ✔ comprado") : o.precio > restante() + 1e-9 ? c.red(" (no alcanza)") : "";
     console.log(`  ${String(n + 1).padStart(2)}) ${o.etiqueta}  ${c.dim(usdc(o.precio))}${hecho}`);
   });
-  console.log(`   a) Acusar a un sospechoso  ${c.dim(usdc(catalogo.acusar.precio))} · máx ${catalogo.acusar.maxIntentos} intentos`);
+  const acusaciones = libro.datos.acusaciones;
+  const estadoAcusar = acusaciones.some((a) => a.acierto)
+    ? c.green(" ✔ caso resuelto")
+    : acusaciones.length >= catalogo.acusar.maxIntentos
+      ? c.red(" (sin intentos)")
+      : catalogo.acusar.precio > restante() + 1e-9
+        ? c.red(" (no alcanza)")
+        : c.dim(` · te quedan ${catalogo.acusar.maxIntentos - acusaciones.length} intento(s)`);
+  console.log(`   a) Acusar a un sospechoso  ${c.dim(usdc(catalogo.acusar.precio))}${estadoAcusar}`);
   console.log(`   v) Ver lo que ya sabes`);
   console.log(`   s) Salir`);
 }
