@@ -15,6 +15,11 @@
   h1 { margin: 0; font-size: 2.4rem; letter-spacing: -0.02em; }
   h1 span { color: var(--maiz); }
   .sub { color: var(--suave); font-size: 1rem; }
+  .commits { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin: 0 2.5rem; padding: 1rem 1.5rem; background: var(--panel); border: 1px solid var(--borde); border-radius: 14px; }
+  .commits[hidden] { display: none; }
+  .commits div { font-size: 0.95rem; color: var(--suave); }
+  .commits b { display: block; font-size: 2rem; color: var(--morado); font-variant-numeric: tabular-nums; }
+  .commits .meta b { color: var(--verde); }
   main { display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; padding: 1rem 2.5rem 2.5rem; }
   section { background: var(--panel); border: 1px solid var(--borde); border-radius: 14px; padding: 1.25rem 1.5rem; }
   h2 { margin: 0 0 0.75rem; font-size: 1.1rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--suave); }
@@ -39,7 +44,7 @@
   .vacio { color: var(--suave); font-style: italic; }
   footer { padding: 0 2.5rem 1.5rem; color: var(--suave); font-size: 0.85rem; }
   .error { color: var(--rojo); }
-  @media (max-width: 900px) { main { grid-template-columns: 1fr; } .podio { grid-template-columns: 1fr; } }
+  @media (max-width: 900px) { .commits { grid-template-columns: 1fr 1fr; } main { grid-template-columns: 1fr; } .podio { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -50,6 +55,12 @@
   </div>
   <div class="sub" id="estado">Conectando...</div>
 </header>
+<div class="commits" id="commits" hidden>
+  <div><b id="forks">0</b>forks en GitHub</div>
+  <div><b id="c1">0</b>con commit 1 · Mi detective</div>
+  <div class="meta"><b id="c12">0</b>con commits 1 y 2 · Caso cerrado</div>
+  <div><b id="c3">0</b>con commit 3 · Detective eficiente</div>
+</div>
 <main>
   <section>
     <h2>🏆 Ranking</h2>
@@ -108,6 +119,14 @@
         fetch(`${BASE}/salud`, { cache: "no-store" }).then((r) => r.json()),
       ]);
       pintar(datos, salud);
+      const av = await fetch(`${BASE}/avance`, { cache: "no-store" }).then((r) => r.json()).catch(() => null);
+      $("commits").hidden = !av?.activo;
+      if (av?.activo) {
+        $("forks").textContent = av.forks;
+        $("c1").textContent = av.commit1;
+        $("c12").textContent = av.commits1y2;
+        $("c3").textContent = av.commit3;
+      }
     } catch {
       $("estado").textContent = "Sin conexión con la Agencia, reintentando...";
       $("estado").classList.add("error");

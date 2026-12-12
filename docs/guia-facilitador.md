@@ -41,11 +41,27 @@ railway link
 railway up -s agencia --ci
 ```
 
-- Variables del servicio: las de `agencia/.env.railway` (`AGENCIA_PUBLIC`, `DISPENSADOR_SECRET`, `CODIGO_TALLER`, `CASO_JSON_B64`, `SAL_CULPABLE`, `ADMIN_TOKEN`, `FACILITATOR_URL`, `DATA_DIR=/data`).
+- Variables del servicio: las de `agencia/.env.railway`, más `GITHUB_TOKEN` para seguir los commits en vivo (sección 3b) (`AGENCIA_PUBLIC`, `DISPENSADOR_SECRET`, `CODIGO_TALLER`, `CASO_JSON_B64`, `SAL_CULPABLE`, `ADMIN_TOKEN`, `FACILITATOR_URL`, `DATA_DIR=/data`).
 - **Volumen** montado en `/data`: ahí viven compras, acusaciones y el registro del dispensador. Sobrevive a los redeploys.
 - En Git Bash, los valores que empiezan con `/` se rompen. Usa `MSYS_NO_PATHCONV=1 railway variables --set DATA_DIR=/data`, o PowerShell.
 - Salud: `GET /salud` → `{ ok, red, compras, cobrado }`.
 - Si cambias `agencia/caso.json`, regenera `CASO_JSON_B64` (lo hace `pnpm agencia:setup`) y vuelve a cargarlo en Railway.
+
+## 3b. Commits en vivo (GITHUB_TOKEN)
+
+Con un token de GitHub, la Agencia revisa los forks cada 2 minutos (`AVANCE_SEGUNDOS`) y:
+
+- el **tablero** muestra 4 contadores: forks, con commit 1, con commits 1 y 2, y con commit 3. No muestra usuarios;
+- **`/tablero/commits.html`** (pide tu `ADMIN_TOKEN`) muestra el detalle por persona: usuario, hora de cada commit, puesto en el ranking y si entra a premios. Tiene un botón para consultar GitHub en el momento y otro para descargar el CSV.
+
+Solo relee los commits de un fork cuando recibió un push nuevo, así que gasta pocas consultas.
+
+**Crear el token** (1 minuto): GitHub → Settings → Developer settings → Personal access tokens → **Fine-grained tokens** → Generate new token. Repository access: **Public repositories (read-only)**. No le agregues permisos. Ponle vencimiento de 7 días.
+
+**Cargarlo en Railway** (Railway reinicia la Agencia solo):
+```powershell
+railway variables -s agencia --set GITHUB_TOKEN=<tu-token>
+```
 
 ## 4. Antes del taller (checklist)
 
@@ -59,6 +75,7 @@ railway up -s agencia --ci
   pnpm agencia:reiniciar
   ```
 - [ ] Abre el tablero en el proyector: `https://<tu-agencia>/tablero/`
+- [ ] En tu laptop, abre `https://<tu-agencia>/tablero/commits.html` con tu `ADMIN_TOKEN` y confirma que dice "GitHub consultado a las ..."
 - [ ] Ten a mano el código del taller (está en `agencia/.env`, `CODIGO_TALLER`). Es el mismo para todos.
 
 ## 5. Durante el taller

@@ -12,6 +12,7 @@ import { ROOT, CONFIG } from "../scripts/lib.mjs";
 import { estado, registrarCompra, comprasDe, rutaDatos, reiniciarJuego } from "./store.mjs";
 import { dispensador } from "./dispensador.mjs";
 import { crearAcusar } from "./acusar.mjs";
+import { crearSeguidor, resumir, cruzarConRanking } from "./github.mjs";
 
 // ─── Configuración ──────────────────────────────────────────────────────────
 
@@ -139,11 +140,53 @@ app.get("/compras/:cuenta", (req, res) => res.json({ cuenta: req.params.cuenta, 
 
 app.use(dispensador);
 
-// Solo el facilitador (ADMIN_TOKEN): deja el ranking en cero antes del taller.
+// Rutas solo para el facilitador: piden el ADMIN_TOKEN en el encabezado Authorization.
+const esAdmin = (req) => !!process.env.ADMIN_TOKEN && req.get("authorization") === `Bearer ${process.env.ADMIN_TOKEN}`;
+
+// Deja el ranking en cero antes del taller.
 app.post("/admin/reiniciar", (req, res) => {
-  const token = process.env.ADMIN_TOKEN;
-  if (!token || req.get("authorization") !== `Bearer ${token}`) return res.status(401).json({ error: "No autorizado" });
+  if (!esAdmin(req)) return res.status(401).json({ error: "No autorizado" });
   res.json({ ok: true, copia: reiniciarJuego() });
+});
+
+// ─── Avance de commits en los forks (solo si hay GITHUB_TOKEN) ───────────────
+const seguidor = crearSeguidor();
+const AVANCE_SEG = Number(process.env.AVANCE_SEGUNDOS || 120);
+const avance = { activo: seguidor.conToken, filas: [], actualizado: null, error: null };
+let leyendo = false;
+async function actualizarAvance() {
+  if (leyendo) return;
+  leyendo = true;
+  try {
+    avance.filas = await seguidor.leer();
+    avance.actualizado = new Date().toISOString();
+    avance.error = null;
+  } catch (e) {
+    avance.error = e.message; // se mantienen los últimos datos buenos
+    console.warn(`⚠️  Avance de commits: ${e.message}`);
+  } finally {
+    leyendo = false;
+  }
+}
+if (avance.activo) {
+  actualizarAvance();
+  setInterval(actualizarAvance, AVANCE_SEG * 1000).unref();
+}
+// Público (tablero): solo contadores, sin usuarios
+app.get("/avance", (_req, res) =>
+  res.json({ activo: avance.activo, actualizado: avance.actualizado, error: avance.error, cadaSegundos: AVANCE_SEG, ...resumir(avance.filas) }),
+);
+// Privado: detalle por persona, cruzado con el ranking
+app.get("/admin/avance", (req, res) => {
+  if (!esAdmin(req)) return res.status(401).json({ error: "No autorizado" });
+  const filas = cruzarConRanking(avance.filas, acusar.ranking());
+  res.json({ activo: avance.activo, actualizado: avance.actualizado, error: avance.error, cadaSegundos: AVANCE_SEG, repo: seguidor.repo, ...resumir(filas), filas });
+});
+app.post("/admin/avance/actualizar", async (req, res) => {
+  if (!esAdmin(req)) return res.status(401).json({ error: "No autorizado" });
+  if (!avance.activo) return res.status(400).json({ error: "Falta GITHUB_TOKEN en la Agencia" });
+  await actualizarAvance();
+  res.json({ ok: !avance.error, error: avance.error, actualizado: avance.actualizado });
 });
 acusar.instalarRutasLibres(app);
 

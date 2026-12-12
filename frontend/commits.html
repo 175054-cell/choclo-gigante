@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Commits del taller · solo facilitador</title>
+<style>
+  :root { --fondo: #14110b; --panel: #1f1a10; --borde: #3a3020; --texto: #f6efdc; --suave: #b9ab88; --maiz: #f5c542; --morado: #8e5cc8; --verde: #6fcf7f; --rojo: #e8705f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fondo); color: var(--texto); font: 15px/1.4 system-ui, "Segoe UI", sans-serif; padding: 1.5rem 2rem; }
+  h1 { margin: 0 0 0.25rem; font-size: 1.6rem; }
+  .sub { color: var(--suave); }
+  .error { color: var(--rojo); }
+  form, .barra { display: flex; gap: 0.5rem; align-items: center; margin: 1rem 0; flex-wrap: wrap; }
+  input { background: var(--panel); color: var(--texto); border: 1px solid var(--borde); border-radius: 8px; padding: 0.5rem 0.75rem; min-width: 22rem; }
+  button { background: var(--maiz); color: #14110b; border: 0; border-radius: 8px; padding: 0.5rem 1rem; font-weight: 600; cursor: pointer; }
+  button.sec { background: var(--panel); color: var(--texto); border: 1px solid var(--borde); }
+  .cifras { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.75rem; margin: 1rem 0; }
+  .cifra { background: var(--panel); border: 1px solid var(--borde); border-radius: 10px; padding: 0.75rem 1rem; color: var(--suave); }
+  .cifra b { display: block; font-size: 1.8rem; color: var(--morado); font-variant-numeric: tabular-nums; }
+  .cifra.meta b { color: var(--verde); }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--borde); }
+  th { color: var(--suave); font-weight: 500; cursor: pointer; user-select: none; }
+  a { color: var(--maiz); }
+  .si { color: var(--verde); } .no { color: var(--borde); } .falta { color: var(--maiz); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<h1>🌽 Commits del taller</h1>
+<div class="sub">Solo para el facilitador. Se actualiza solo cada 30 segundos; la Agencia consulta GitHub cada <span id="cada">120</span> segundos.</div>
+
+<form id="login">
+  <input id="token" type="password" placeholder="ADMIN_TOKEN (está en agencia/.env)" autocomplete="off">
+  <button>Entrar</button>
+</form>
+
+<div id="panel" hidden>
+  <div class="barra">
+    <button id="ya">Consultar GitHub ahora</button>
+    <button id="csv" class="sec">Descargar CSV</button>
+    <button id="salir" class="sec">Salir</button>
+    <span class="sub" id="estado"></span>
+  </div>
+  <div class="cifras">
+    <div class="cifra"><b id="forks">0</b>forks</div>
+    <div class="cifra"><b id="c1">0</b>con commit 1</div>
+    <div class="cifra meta"><b id="c12">0</b>con commits 1 y 2</div>
+    <div class="cifra"><b id="c3">0</b>con commit 3</div>
+    <div class="cifra"><b id="res">0</b>resolvieron (según su informe)</div>
+  </div>
+  <table>
+    <thead><tr>
+      <th data-k="usuario">Usuario</th><th data-k="f1">Commit 1</th><th data-k="f2">Commit 2</th><th data-k="f3">Commit 3</th>
+      <th data-k="puesto">Puesto</th><th data-k="eficiente">Eficiente</th><th data-k="premios">Premios</th>
+    </tr></thead>
+    <tbody id="filas"></tbody>
+  </table>
+</div>
+
+<script>
+  const BASE = (new URLSearchParams(location.search).get("agencia") || "").replace(/\/+$/, "");
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const hora = (iso) => (iso ? new Date(iso).toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" }) : "");
+  let token = sessionStorage.getItem("adminToken") || "";
+  let datos = null;
+  let orden = { k: "f1", asc: true };
+
+  async function api(ruta, metodo = "GET") {
+    const r = await fetch(`${BASE}${ruta}`, { method: metodo, headers: { authorization: `Bearer ${token}` }, cache: "no-store" });
+    if (r.status === 401) { salir("Token incorrecto."); throw new Error("401"); }
+    return r.json();
+  }
+
+  function salir(msg = "") {
+    token = ""; sessionStorage.removeItem("adminToken");
+    $("panel").hidden = true; $("login").hidden = false;
+    $("estado").textContent = msg;
+    if (msg) alert(msg);
+  }
+
+  function pintar() {
+    const d = datos;
+    $("forks").textContent = d.forks; $("c1").textContent = d.commit1; $("c12").textContent = d.commits1y2; $("c3").textContent = d.commit3;
+    $("res").textContent = d.filas.filter((f) => f.puesto).length;
+    $("estado").innerHTML = !d.activo
+      ? `<span class="error">La Agencia no tiene GITHUB_TOKEN: no está consultando GitHub.</span>`
+      : `GitHub consultado a las ${hora(d.actualizado) || "—"}` + (d.error ? ` · <span class="error">${esc(d.error)}</span>` : "");
+    const val = (f, k) => (k === "puesto" || k === "eficiente" ? f[k] ?? 9999 : k === "premios" ? (f.premios ? 0 : 1) : f[k] || "~");
+    const filas = [...d.filas].sort((a, b) => {
+      const x = val(a, orden.k), y = val(b, orden.k);
+      return (x < y ? -1 : x > y ? 1 : 0) * (orden.asc ? 1 : -1);
+    });
+    const marca = (iso) => (iso ? `<span class="si">✔ ${hora(iso)}</span>` : `<span class="no">·</span>`);
+    $("filas").innerHTML = filas.length
+      ? filas.map((f) => `<tr>
+          <td><a href="${esc(f.fork)}" target="_blank" rel="noopener">${esc(f.usuario)}</a></td>
+          <td>${marca(f.f1)}</td><td>${marca(f.f2)}</td><td>${marca(f.f3)}</td>
+          <td>${f.puesto ?? (f.f2 && !f.cuenta ? '<span class="falta">sin informe</span>' : "")}</td>
+          <td>${f.eficiente ? "#" + f.eficiente : ""}</td>
+          <td>${f.premios ? '<span class="si">sí</span>' : '<span class="falta">faltan commits</span>'}</td></tr>`).join("")
+      : `<tr><td colspan="7" class="sub">Todavía no hay forks.</td></tr>`;
+  }
+
+  async function cargar() {
+    if (!token) return;
+    try { datos = await api("/admin/avance"); $("cada").textContent = datos.cadaSegundos ?? 120; pintar(); } catch {}
+  }
+
+  function descargarCsv() {
+    const csv = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const cols = ["usuario", "fork", "commit1", "commit2", "commit3", "cuenta_stellar", "puesto", "eficiente", "entra_a_premios"];
+    const lineas = [cols.join(",")].concat(datos.filas.map((f) => [f.usuario, f.fork, f.f1, f.f2, f.f3, f.cuenta, f.puesto, f.eficiente, f.premios ? "si" : "no"].map(csv).join(",")));
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["﻿" + lineas.join("\n")], { type: "text/csv" }));
+    a.download = `commits-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.csv`;
+    a.click();
+  }
+
+  $("login").onsubmit = async (e) => {
+    e.preventDefault();
+    token = $("token").value.trim();
+    try {
+      await api("/admin/avance");
+      sessionStorage.setItem("adminToken", token);
+      $("login").hidden = true; $("panel").hidden = false; $("token").value = "";
+      cargar();
+    } catch {}
+  };
+  $("ya").onclick = async () => { $("estado").textContent = "Consultando GitHub..."; await api("/admin/avance/actualizar", "POST").catch(() => {}); cargar(); };
+  $("csv").onclick = () => datos && descargarCsv();
+  $("salir").onclick = () => salir();
+  document.querySelectorAll("th[data-k]").forEach((th) => (th.onclick = () => {
+    orden = { k: th.dataset.k, asc: orden.k === th.dataset.k ? !orden.asc : true };
+    datos && pintar();
+  }));
+
+  if (token) { $("login").hidden = true; $("panel").hidden = false; cargar(); }
+  setInterval(cargar, 30000);
+</script>
+</body>
+</html>
