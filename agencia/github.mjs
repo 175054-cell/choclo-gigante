@@ -27,8 +27,21 @@ export function crearSeguidor({
     return extra.accept ? r.text() : r.json();
   }
 
+  // Commits del repo original: todos los forks los heredan, así que no cuentan como del participante
+  let delOriginal = new Set();
+  async function leerOriginal() {
+    const shas = new Set();
+    for (let pagina = 1; pagina <= 10; pagina++) {
+      const lote = (await gh(`/repos/${repo}/commits?per_page=100&page=${pagina}`)) ?? [];
+      lote.forEach((x) => shas.add(x.sha));
+      if (lote.length < 100) break;
+    }
+    delOriginal = shas;
+  }
+
   async function leerFork(f) {
-    const commits = (await gh(`/repos/${f.full_name}/commits?per_page=50&sha=${f.default_branch}`)) ?? [];
+    const todos = (await gh(`/repos/${f.full_name}/commits?per_page=50&sha=${f.default_branch}`)) ?? [];
+    const commits = todos.filter((x) => !delOriginal.has(x.sha));
     // Fecha (UTC) del primer commit con ese inicio de mensaje (sin importar mayúsculas), o ""
     const fecha = (prefijo) =>
       commits
@@ -48,6 +61,7 @@ export function crearSeguidor({
 
   /** Lee todos los forks y devuelve una fila por fork. Lanza error si GitHub no responde. */
   async function leer() {
+    await leerOriginal();
     const forks = [];
     for (let pagina = 1; ; pagina++) {
       const lote = await gh(`/repos/${repo}/forks?per_page=100&page=${pagina}&sort=oldest`);
@@ -58,12 +72,12 @@ export function crearSeguidor({
     const filas = [];
     for (const f of forks) {
       const previo = cache.get(f.full_name);
-      if (previo && previo.pushed_at === f.pushed_at) {
+      if (previo && previo.pushed_at === f.pushed_at && previo.original === delOriginal.size) {
         filas.push(previo.fila);
         continue;
       }
       const fila = await leerFork(f);
-      cache.set(f.full_name, { pushed_at: f.pushed_at, fila });
+      cache.set(f.full_name, { pushed_at: f.pushed_at, original: delOriginal.size, fila });
       filas.push(fila);
     }
     return filas;
