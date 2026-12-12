@@ -25,8 +25,9 @@ y no acusas a nadie sin pruebas.`,
   // presupuesto: lo máximo que tu agente puede gastar en TODO el caso (tope: 0.04 USDC).
   // maxPorCompra: lo máximo que acepta pagar por UNA sola compra.
   // estrategia: la regla que el agente sigue para decidir qué comprar.
-  // Ojo: comprar todo el catálogo cuesta más de 0.04. Si gastas sin pensar,
-  // te quedas sin plata para acusar (acusar cuesta 0.01).
+  // Ojo: comprar todo el catálogo cuesta más de 0.04. El motor siempre reserva
+  // 0.01 para acusar y tu agente tiene 10 pasos (en el último solo puede acusar).
+  // La pista más cara cuesta 0.02: con maxPorCompra menor, nunca la comprará.
   presupuesto: 0.04,
   maxPorCompra: 0.02,
   estrategia: `Empieza por las pistas baratas. Antes de comprar algo, pregúntate

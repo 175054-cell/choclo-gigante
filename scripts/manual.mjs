@@ -79,4 +79,4 @@ while (true) {
 }
 
 console.log(`\nGastaste ${c.bold(usdc(libro.gastado()))}. Tu cuenta en el explorador: ${explorer.account(inv.kp.publicKey())}`);
-console.log(`Cuando termines: ${c.bold("pnpm caso:cerrar")}`);
+console.log(`Cuando termines: ${c.bold("pnpm caso:ranking")} y después ${c.bold("pnpm caso:cerrar")}`);

@@ -46,17 +46,30 @@ Tu agente tiene una billetera con un poco de USDC de prueba. Para investigar, le
    pnpm setup:cuenta
    ```
 5. Abre `agente/mi-detective.js` y completa los 3 `TODO`: nombre y placa, personalidad y estrategia de gasto.
+
+   **Límites de la estrategia de gasto (TODO 3).** Tu agente no puede saltárselos: el motor revisa cada compra antes de pagar.
+
+   | Qué | Valor | Qué pasa |
+   |---|---|---|
+   | `presupuesto` | Máximo **0.04 USDC** | Si pones más, se usa 0.04. Comprar todo el catálogo cuesta 0.0536: no te alcanza para todo |
+   | `maxPorCompra` | Lo que tú quieras, hasta tu presupuesto | Una compra más cara se rechaza. Ojo: la pista 5 cuesta **0.02**; si pones menos, tu agente nunca la podrá comprar |
+   | Reserva para acusar | **0.01 USDC** | El motor no deja gastar esa parte en pistas: siempre te queda para acusar |
+   | Pasos | **10** por corrida | Cada decisión es un paso, aunque el motor la rechace. En el último paso tu agente solo puede acusar |
+
+   Precios del catálogo: pistas de 0.001 a 0.003 (la pista 5, 0.02) e interrogatorios de 0.0051 a 0.0055. Acusar cuesta 0.01 y tienes 2 intentos.
 6. **Commit 1 y push a tu fork.** Se hace en la misma terminal del Codespace: tu fork ya tiene permiso para recibir tus cambios.
    ```bash
    git add agente/mi-detective.js
    git commit -m "Mi detective: <tu nombre de detective>"
    git push
    ```
-   El mensaje tiene que empezar igual, con `Mi detective:`: así el facilitador ve que ya terminaste esta parte.
+   Cambia `<tu nombre de detective>` por el nombre que pusiste (por ejemplo `"Mi detective: Inspector Chala"`). El mensaje tiene que empezar igual, con `Mi detective:`: así el facilitador ve que ya terminaste esta parte.
 7. Investiga con el agente de IA:
    ```bash
    pnpm agente:investigar
    ```
+   Si al final dice que tu agente **no acusó**, córrelo de nuevo: sigue con lo que ya compró (no paga dos veces) y tiene 10 pasos nuevos. O acusa tú con el modo manual.
+
    ¿Sin API key del LLM o algo falla? Usa el **modo manual**: tú eliges qué comprar y el pago x402 funciona igual.
    ```bash
    pnpm agente:manual

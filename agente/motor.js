@@ -6,6 +6,7 @@
 //    2. El LLM responde un JSON: comprar algo o acusar a alguien, con su razón.
 //    3. El motor VALIDA la decisión (que exista, que no se repita y que alcance
 //       el presupuesto) y recién ahí paga con x402.
+//  Siempre guarda lo necesario para acusar, y en el último paso SOLO deja acusar.
 //  Se detiene al resolver el caso, al quedarse sin intentos o a los 10 pasos.
 // ═══════════════════════════════════════════════════════════════════════════
 import { CONFIG, c, step } from "../scripts/lib.mjs";
@@ -28,21 +29,45 @@ Reglas:
 - Acusar cuesta ${catalogo.acusar.precio} USDC y solo tienes ${catalogo.acusar.maxIntentos} intentos. Acertar en el primero vale más.
 - No puedes comprar dos veces lo mismo. Algunas pistas pueden ser engañosas: contrástalas con los testimonios.
 - No adivines: acusa cuando las pruebas apunten a una sola persona.
+- Tienes un número limitado de pasos. Cada paso es una decisión, aunque el motor la rechace. No te quedes sin pasos ni sin plata para acusar.
 Tu estrategia de gasto: ${detective.estrategia}
 
 ${FORMATO}`;
 }
 
-function estadoActual(inv, paso, maxPasos, avisos) {
+/** Lo que se puede gastar en compras sin tocar lo reservado para acusar. */
+function paraComprar(inv) {
   const { catalogo, libro, restante } = inv;
+  const quedanIntentos = catalogo.acusar.maxIntentos - libro.datos.acusaciones.length;
+  return restante() - (quedanIntentos > 0 ? Number(catalogo.acusar.precio) : 0);
+}
+
+/** ¿Ya no queda nada útil que comprar? (todo comprado, o nada cabe en el límite) */
+function nadaQueComprar(inv) {
+  const { catalogo, libro, detective } = inv;
+  const tope = Math.min(detective.maxPorCompra, paraComprar(inv)) + 1e-9;
+  return ![...catalogo.pistas, ...catalogo.interrogatorios].some(
+    (x) => !libro.compro(x.endpoint.replace(/^GET /, "")) && x.precio <= tope,
+  );
+}
+
+function estadoActual(inv, paso, maxPasos, avisos) {
+  const { catalogo, libro, restante, detective } = inv;
+  const tope = Math.min(detective.maxPorCompra, paraComprar(inv));
   const linea = (endpoint, precio, extra) => {
     const ruta = endpoint.replace(/^GET /, "");
-    const marca = libro.compro(ruta) ? " [YA COMPRADO]" : precio > restante() + 1e-9 ? " [NO ALCANZA]" : "";
+    const marca = libro.compro(ruta) ? " [YA COMPRADO]" : precio > tope + 1e-9 ? " [FUERA DE TU LÍMITE]" : "";
     return `- ${endpoint} · ${precio} USDC · ${extra}${marca}`;
   };
   const sabes = libro.datos.compras.map((x) => `- ${x.ruta}: ${x.contenido?.texto ?? x.contenido?.testimonio ?? "(sin texto)"}`);
   const acusaciones = libro.datos.acusaciones.map((a) => `- Acusaste a ${a.sospechoso}: ${a.acierto ? "ACERTASTE" : "NO era"}`);
-  return `Paso ${paso} de ${maxPasos}. Te quedan ${restante()} USDC.
+  const ultimo = paso === maxPasos || nadaQueComprar(inv);
+  const urgencia = ultimo
+    ? "\n⚠️ ÚLTIMA DECISIÓN: ya no puedes comprar más. Acusa ahora al sospechoso que mejor encaja con lo que sabes."
+    : paso >= maxPasos - 2
+      ? `\n⚠️ Te quedan ${maxPasos - paso + 1} pasos. Si ya tienes un sospechoso claro, acusa.`
+      : "";
+  return `Paso ${paso} de ${maxPasos}. Te quedan ${restante()} USDC (para compras: ${Math.max(0, +paraComprar(inv).toFixed(7))}; el resto está reservado para acusar).${urgencia}
 Sospechosos: ${catalogo.sospechosos.map((s) => `${s.id} (${s.nombre}: ${s.porQue})`).join("; ")}.
 Catálogo:
 ${catalogo.pistas.map((p) => linea(p.endpoint, p.precio, `"${p.titulo}": ${p.descripcion}`)).join("\n")}
@@ -56,15 +81,19 @@ ${avisos.length ? `Avisos del motor sobre tu paso anterior:\n${avisos.join("\n")
 }
 
 /** Revisa la decisión del LLM antes de pagar. Devuelve un texto de error o null si es válida. */
-function validar(inv, d) {
+function validar(inv, d, ultimo) {
   const { catalogo, libro, restante, detective } = inv;
   if (d?.accion === "comprar") {
+    if (ultimo) return "Es tu última decisión: ya no puedes comprar, solo acusar.";
     const endpoint = String(d.endpoint || "").trim();
     const item = [...catalogo.pistas, ...catalogo.interrogatorios].find((x) => x.endpoint === endpoint);
     if (!item) return `"${endpoint}" no está en el catálogo. Usa el endpoint exacto.`;
     if (libro.compro(endpoint.replace(/^GET /, ""))) return `Ya compraste ${endpoint}. Usa lo que ya sabes.`;
-    if (item.precio > Math.min(detective.maxPorCompra, restante()) + 1e-9) {
-      return `${endpoint} cuesta ${item.precio} USDC y no cabe en tu límite (te quedan ${restante()}, máximo por compra ${detective.maxPorCompra}).`;
+    if (item.precio > detective.maxPorCompra + 1e-9) {
+      return `${endpoint} cuesta ${item.precio} USDC y tu máximo por compra es ${detective.maxPorCompra}. Elige algo más barato.`;
+    }
+    if (item.precio > paraComprar(inv) + 1e-9) {
+      return `${endpoint} cuesta ${item.precio} USDC y te dejaría sin plata para acusar (te quedan ${restante()}, acusar cuesta ${catalogo.acusar.precio}).`;
     }
     return null;
   }
@@ -124,7 +153,7 @@ export async function investigar() {
     console.log(`  💭 ${d?.razon ?? "(sin razón)"}`);
     console.log(`  👉 Decide: ${c.bold(quiere)}`);
 
-    const error = validar(inv, d);
+    const error = validar(inv, d, paso === maxPasos || nadaQueComprar(inv));
     avisos = [];
     if (error) {
       console.log(`  ${c.yellow("⛔ El motor no lo permite:")} ${error}`);
@@ -143,11 +172,27 @@ export async function investigar() {
   }
 
   const final = libro.datos.acusaciones.at(-1);
+  const resuelto = libro.datos.acusaciones.some((a) => a.acierto);
+  const sinIntentos = libro.datos.acusaciones.length >= catalogo.acusar.maxIntentos;
   console.log(`\n${c.bold("Fin de la investigación.")} Gastaste ${usdc(libro.gastado())} de ${usdc(detective.presupuesto)}.`);
-  if (final?.acierto) console.log(c.green("🎉 ¡Caso resuelto!"));
+  if (resuelto) console.log(c.green("🎉 ¡Caso resuelto!"));
   else if (acusacionCerrada) {
     console.log(c.yellow(`Tu agente quiso acusar a ${acusacionCerrada}, pero la Agencia todavía no abre las acusaciones: no se cobró nada.`));
     console.log(c.yellow("Cuando el facilitador dé la señal, corre de nuevo pnpm agente:investigar: tu agente sigue con lo que ya sabe."));
-  } else if (!final) console.log(c.yellow("Tu agente no acusó a nadie. Puedes seguir con pnpm agente:manual o ajustar tu estrategia."));
-  console.log(`Siguiente paso: ${c.bold("pnpm caso:cerrar")}`);
+    return;
+  } else if (!sinIntentos) {
+    // Explica por qué no terminó de acusar y cómo seguir
+    const motivo = Number(catalogo.acusar.precio) > restante() + 1e-9
+      ? `ya no le alcanza para acusar (te quedan ${usdc(restante())} y acusar cuesta ${usdc(catalogo.acusar.precio)})`
+      : `usó sus ${maxPasos} pasos y no llegó a una acusación válida`;
+    console.log(c.yellow(`Tu agente ${final ? "todavía no resolvió el caso" : "no acusó a nadie"}: ${motivo}.`));
+    if (Number(catalogo.acusar.precio) <= restante() + 1e-9) {
+      console.log(`  · Corre de nuevo ${c.bold("pnpm agente:investigar")}: sigue con lo que ya compró (no paga dos veces) y tiene ${maxPasos} pasos nuevos.`);
+      console.log(`  · O acusa tú con ${c.bold("pnpm agente:manual")} (opción a). Con ${c.bold("v")} ves todo lo que tu agente ya sabe.`);
+    } else {
+      console.log(`  · Revisa tu estrategia en agente/mi-detective.js: gastó todo antes de acusar.`);
+    }
+    return;
+  }
+  console.log(`Siguiente paso: ${c.bold("pnpm caso:ranking")} y después ${c.bold("pnpm caso:cerrar")}`);
 }
