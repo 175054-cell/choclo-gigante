@@ -7,6 +7,9 @@
 //    git commit -m "Mi detective: <tu nombre de detective>"
 //    git push
 // ═══════════════════════════════════════════════════════════════════════════
+//  se analizo primero el tema de los que tenian acceso al almacen por medio del candado, analizar quienes podrian ser fisicamente los que ingresaron , ahora el tema
+// del apagon , analizar si durante ese tiempo hubo movimiento de dinero y hacer el estudio de quienes podrian estar cerca del lugar del suceso.
+// Analizar la relacion con la persona implicada en el lugar y si tiene relacion con el maiz morado.
 
 export default {
   // ─── TODO 1: nombre y placa ────────────────────────────────────────────────
