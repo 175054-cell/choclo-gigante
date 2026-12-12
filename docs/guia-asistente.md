@@ -43,7 +43,9 @@ Tiene 3 `TODO`:
 | 2. Personalidad | El **prompt de sistema**: las instrucciones base que el modelo lee antes de cada decisión | Cambia cómo razona tu agente |
 | 3. Estrategia de gasto | `presupuesto`, `maxPorCompra` y la regla para elegir qué comprar | Comprar todo cuesta más de 0.04 USDC. Si gastas sin pensar, no te alcanza para acusar |
 
-Después haces el **commit 1**. Un **commit** es una foto de tus cambios con un mensaje. Git guarda la historia del código; la blockchain guarda la historia de los pagos. En los dos solo se agrega.
+Después haces el **commit 1** y el **push**, en la terminal del mismo Codespace. Un **commit** es una foto de tus cambios con un mensaje; el **push** la sube a tu fork en GitHub. Como el Codespace se abrió desde tu fork, ya tiene permiso para subir: no te pide usuario ni contraseña. Git guarda la historia del código; la blockchain guarda la historia de los pagos. En los dos solo se agrega.
+
+Respeta el inicio del mensaje (`Mi detective:`, `Caso cerrado:`, `Detective eficiente:`): así el facilitador cuenta quién va terminando cada parte.
 
 ## 5. Un pago x402, paso a paso
 

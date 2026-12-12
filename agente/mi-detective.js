@@ -1,9 +1,11 @@
 // ═══════════════════════════════════════════════════════════════════════════
 //  🕵️  TU DETECTIVE
-//  Este es el ÚNICO archivo que editas. Completa los 3 TODO y haz el commit 1:
+//  Este es el ÚNICO archivo que editas. Completa los 3 TODO y haz el commit 1
+//  (en la terminal de este mismo Codespace):
 //
 //    git add agente/mi-detective.js
 //    git commit -m "Mi detective: <tu nombre de detective>"
+//    git push
 // ═══════════════════════════════════════════════════════════════════════════
 
 export default {

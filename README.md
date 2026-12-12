@@ -28,7 +28,8 @@ Tu agente tiene una billetera con un poco de USDC de prueba. Para investigar, le
 | `pnpm check` no conecta con la Agencia | Revisa tu internet. Si sigue, avísale al facilitador. |
 | `setup:cuenta` dice que el código es incorrecto | Pide el código del taller de nuevo y repite `pnpm setup:cuenta`. Tu cuenta no se pierde. |
 | El agente con IA da error de API key o de límite | Usa `pnpm agente:manual`: el pago y los commits funcionan igual. |
-| `git push` pide permisos | Asegúrate de estar en el Codespace de **tu fork**, no del repo original. |
+| `git push` pide permisos o dice "Permission denied" | Asegúrate de estar en el Codespace de **tu fork**, no del repo original. |
+| `git commit` pide tu nombre o correo | En Codespaces no debería pasar. Si pasa: `git config user.name "Tu Nombre"` y `git config user.email "tu@correo"`, y repite el commit. |
 
 > Nunca compartas tu archivo `.env`: tiene tu clave secreta (S...) y tu API key. Ya está en `.gitignore`.
 
@@ -45,11 +46,13 @@ Tu agente tiene una billetera con un poco de USDC de prueba. Para investigar, le
    pnpm setup:cuenta
    ```
 5. Abre `agente/mi-detective.js` y completa los 3 `TODO`: nombre y placa, personalidad y estrategia de gasto.
-6. **Commit 1:**
+6. **Commit 1 y push a tu fork.** Se hace en la misma terminal del Codespace: tu fork ya tiene permiso para recibir tus cambios.
    ```bash
    git add agente/mi-detective.js
    git commit -m "Mi detective: <tu nombre de detective>"
+   git push
    ```
+   El mensaje tiene que empezar igual, con `Mi detective:`: así el facilitador ve que ya terminaste esta parte.
 7. Investiga con el agente de IA:
    ```bash
    pnpm agente:investigar

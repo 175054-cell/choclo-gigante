@@ -93,7 +93,7 @@ const tieneCommit2 = historial.includes("Caso cerrado:");
 step("Último paso: commit y push a tu fork");
 if (!tieneCommit1) {
   console.log(`  ${c.yellow("!")} Todavía no veo tu commit 1. Hazlo primero:`);
-  console.log(c.bold(`    git add agente/mi-detective.js\n    git commit -m "Mi detective: ${nombre}"`));
+  console.log(c.bold(`    git add agente/mi-detective.js\n    git commit -m "Mi detective: ${nombre}"\n    git push`));
 }
 if (!tieneCommit2) {
   console.log("  Commit 2 (copia y pega):");

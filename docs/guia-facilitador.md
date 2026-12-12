@@ -52,7 +52,7 @@ railway up -s agencia --ci
 - [ ] `pnpm agencia:humo` contra Railway pasa (2 pagos reales).
 - [ ] El dispensador tiene USDC suficiente (`GET /dispensador`).
 - [ ] `config/caso.json` apunta a la URL de Railway y el repo público está actualizado.
-- [ ] Probaste un fork completo: `check` → `setup:cuenta` → commit 1 → `agente:investigar` (o `agente:manual`) → `caso:cerrar` → commit 2 → push.
+- [ ] Probaste un fork completo: `check` → `setup:cuenta` → commit 1 y push → `agente:investigar` (o `agente:manual`) → `caso:cerrar` → commit 2 → push.
 - [ ] **Antes de las 10:15:** no subas más cambios al repo; los forks toman lo que haya en ese momento.
 - [ ] **Justo antes de abrir:** deja el ranking en cero (borra tus pruebas; guarda una copia en el servidor):
   ```powershell
@@ -66,7 +66,7 @@ railway up -s agencia --ci
 | Hora | Qué pasa | Qué haces |
 |---|---|---|
 | 10:15 - 10:30 | Fork, Codespaces, `check`, `setup:cuenta` | Dicta el código del taller. Si Friendbot falla, el dispensador crea la cuenta con XLM propio |
-| 10:30 - 10:50 | `mi-detective.js` → commit 1 | Explica el prompt de sistema y por qué el presupuesto no alcanza para todo |
+| 10:30 - 10:50 | `mi-detective.js` → commit 1 y push | Explica el prompt de sistema y por qué el presupuesto no alcanza para todo. A las 10:50 corre `pnpm agencia:commits` para ver quién va |
 | 11:05 - 12:05 | El agente investiga y acusa | Tablero proyectado. A mitad de camino, lanza la pregunta de la sección 6 |
 | 12:05 - 12:20 | `caso:cerrar` → commit 2 (y 3) | Recuerda el `git push` |
 | 12:20 - 1:00 | Revelación y cierre | Sección 7 |
@@ -100,7 +100,9 @@ Muestra al culpable, el podio con links a Stellar Expert, los detectives más ef
 $env:GITHUB_TOKEN = (gh auth token); pnpm agencia:commits
 ```
 
-Revisa cada fork: ✔ en commit 1, 2 y 3, su puesto en el ranking (cruza la cuenta `G...` de su `INFORME_DETECTIVE.md`) y si entra a premios.
+Revisa cada fork: ✔ en commit 1, 2 y 3, su puesto en el ranking (cruza la cuenta `G...` de su `INFORME_DETECTIVE.md`) y si entra a premios. Arriba muestra el resumen (forks, con commit 1, con 1 y 2, con 3) y guarda un CSV en `agencia/data/` (ignorado por Git) con usuario, fork, fecha de cada commit, cuenta y puesto: es tu evidencia para el reporte. Puedes correrlo las veces que quieras durante el taller.
+
+Solo ve **forks** públicos del repo. Quien copie el repo sin hacer fork, lo borre o lo haga privado, o cambie el inicio del mensaje del commit, no aparece: recuérdalo en voz alta en cada commit.
 
 | Premio | Regla |
 |---|---|
