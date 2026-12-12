@@ -8,7 +8,7 @@ export function narrar(evento) {
   if (evento.tipo === "402") {
     console.log(`  📨 La Agencia respondió ${c.yellow("402 Payment Required")}: esto cuesta ${c.bold(usdc(evento.monto))}.`);
   } else if (evento.tipo === "firmado") {
-    console.log(`  ✍️  Firmaste la autorización de pago (auth entry). No gastas XLM: el facilitador paga la comisión.`);
+    console.log(`  🖋  Firmaste la autorización de pago (auth entry). No gastas XLM: el facilitador paga la comisión.`);
     console.log(`  ⏳ El facilitador envía el pago a Stellar... (unos 5 segundos)`);
   }
 }
