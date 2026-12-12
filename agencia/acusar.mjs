@@ -39,7 +39,7 @@ export function crearAcusar({ caso, sal, pagadorDesdePayload }) {
       const ok = lista.find((a) => a.acierto);
       if (!ok) continue;
       // Solo cuenta lo gastado hasta acertar (incluidas las acusaciones). Lo comprado después no suma ni resta.
-      const hastaAcertar = estado.compras.filter((x) => x.cuenta === cuenta && x.hora <= ok.hora);
+      const hastaAcertar = estado.compras.filter((x) => x.cuenta === cuenta && (x.hora <= ok.hora || x.tx === ok.tx));
       const gasto = hastaAcertar.reduce((s, x) => s + x.monto, 0);
       // Pistas o interrogatorios comprados antes de acertar: así no se premia a quien adivinó.
       const investigo = hastaAcertar.filter((x) => x.ruta !== "/acusar").length;
