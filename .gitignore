@@ -1,0 +1,22 @@
+node_modules
+
+# Claves: NUNCA se suben (tu clave secreta de Stellar y tu API key del LLM viven aquí)
+.env
+.env.*
+!.env.example
+agencia/.env
+*.secret
+*.key
+
+# Registro local de tu investigación (se usa para armar el informe)
+.detective/
+
+# Solo para el facilitador: el caso real (con la solución) y los datos del ranking
+agencia/caso.json
+agencia/data/
+docs/Taller_Cusco_Caso_Choclo_Gigante.md
+docs/PLAN_IMPLEMENTACION.md
+docs/privado/
+
+*.log
+.claude/

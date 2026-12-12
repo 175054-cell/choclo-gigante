@@ -1,0 +1,100 @@
+{
+  "titulo": "El Caso del Choclo Gigante",
+  "historia": "La noche antes de la gran feria, a las 10:15 p.m., desapareció del almacén de la feria el choclo más grande de la temporada, el que iba a ser la estrella del concurso. Todos los personajes y lugares son ficticios.",
+  "sospechosos": [
+    {
+      "id": "chiriuchu",
+      "nombre": "Don Chiriuchu",
+      "porQue": "Vendedor rival, su choclo quedó segundo el año pasado"
+    },
+    {
+      "id": "kapchi",
+      "nombre": "Señora Kapchi",
+      "porQue": "Quesera, guarda sus quesos en el mismo almacén"
+    },
+    {
+      "id": "lechon",
+      "nombre": "El Lechón",
+      "porQue": "Cargador nuevo de la feria, llegó hace una semana"
+    },
+    {
+      "id": "timpu",
+      "nombre": "Tía Timpu",
+      "porQue": "Organizadora de la feria, tiene acceso a todo"
+    },
+    {
+      "id": "api",
+      "nombre": "Niño Api",
+      "porQue": "Vende api morado en la entrada, siempre anda cerca"
+    }
+  ],
+  "pistas": [
+    {
+      "id": "1",
+      "titulo": "El candado",
+      "precio": "0.001",
+      "descripcion": "Qué se sabe del candado del almacén.",
+      "texto": "(El texto real vive solo en la Agencia. Si quieres leerlo, ¡págalo con tu agente!)"
+    },
+    {
+      "id": "2",
+      "titulo": "El apagón",
+      "precio": "0.002",
+      "descripcion": "Qué pasaba en la cuadra a la hora del robo.",
+      "texto": "(El texto real vive solo en la Agencia. Si quieres leerlo, ¡págalo con tu agente!)"
+    },
+    {
+      "id": "3",
+      "titulo": "El pago",
+      "precio": "0.003",
+      "descripcion": "Un movimiento de dinero esa noche.",
+      "texto": "(El texto real vive solo en la Agencia. Si quieres leerlo, ¡págalo con tu agente!)"
+    },
+    {
+      "id": "4",
+      "titulo": "Los granos",
+      "precio": "0.0011",
+      "descripcion": "Algo que quedó junto a la caja vacía.",
+      "texto": "(El texto real vive solo en la Agencia. Si quieres leerlo, ¡págalo con tu agente!)"
+    },
+    {
+      "id": "5",
+      "titulo": "El soplo",
+      "precio": "0.02",
+      "descripcion": "Un testigo vio algo. Caro, pero directo.",
+      "texto": "(El texto real vive solo en la Agencia. Si quieres leerlo, ¡págalo con tu agente!)"
+    }
+  ],
+  "interrogatorios": [
+    {
+      "id": "chiriuchu",
+      "precio": "0.0051",
+      "texto": "(El texto real vive solo en la Agencia. Si quieres leerlo, ¡págalo con tu agente!)"
+    },
+    {
+      "id": "kapchi",
+      "precio": "0.0052",
+      "texto": "(El texto real vive solo en la Agencia. Si quieres leerlo, ¡págalo con tu agente!)"
+    },
+    {
+      "id": "lechon",
+      "precio": "0.0053",
+      "texto": "(El texto real vive solo en la Agencia. Si quieres leerlo, ¡págalo con tu agente!)"
+    },
+    {
+      "id": "timpu",
+      "precio": "0.0054",
+      "texto": "(El texto real vive solo en la Agencia. Si quieres leerlo, ¡págalo con tu agente!)"
+    },
+    {
+      "id": "api",
+      "precio": "0.0055",
+      "texto": "(El texto real vive solo en la Agencia. Si quieres leerlo, ¡págalo con tu agente!)"
+    }
+  ],
+  "acusar": {
+    "precio": "0.01",
+    "maxIntentos": 2
+  },
+  "culpableHash": ""
+}

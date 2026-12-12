@@ -1,0 +1,139 @@
+// La Agencia de Pistas: una API que cobra cada respuesta con x402 en Stellar testnet.
+// La corre SOLO el facilitador (pnpm agencia:dev en local, pnpm agencia:start en Railway).
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import express from "express";
+import { paymentMiddleware } from "@x402/express";
+import { HTTPFacilitatorClient, x402ResourceServer } from "@x402/core/server";
+import { ExactStellarScheme } from "@x402/stellar/exact/server";
+import { getAddressCredentials } from "@x402/stellar";
+import { Address, Networks, TransactionBuilder } from "@stellar/stellar-sdk";
+import { ROOT, CONFIG } from "../scripts/lib.mjs";
+import { estado, registrarCompra, comprasDe, rutaDatos } from "./store.mjs";
+
+// ─── Configuración ──────────────────────────────────────────────────────────
+
+const PORT = Number(process.env.PORT || 4021);
+const NETWORK = CONFIG.red; // "stellar:testnet"
+const PAY_TO = process.env.AGENCIA_PUBLIC;
+const FACILITATOR_URL = process.env.FACILITATOR_URL || "https://x402.org/facilitator";
+
+function cargarCaso() {
+  if (process.env.CASO_JSON_B64) return JSON.parse(Buffer.from(process.env.CASO_JSON_B64, "base64").toString("utf8"));
+  const archivo = join(ROOT, "agencia", "caso.json");
+  if (existsSync(archivo)) return JSON.parse(readFileSync(archivo, "utf8"));
+  throw new Error("Falta el caso: define CASO_JSON_B64 o crea agencia/caso.json");
+}
+
+const caso = cargarCaso();
+if (!PAY_TO?.startsWith("G")) throw new Error("Falta AGENCIA_PUBLIC (la cuenta G... que cobra). Corre pnpm agencia:setup.");
+
+const pistas = new Map(caso.pistas.map((p) => [p.id, p]));
+const interrogatorios = new Map(caso.interrogatorios.map((i) => [i.id, i]));
+const sospechosos = new Map(caso.sospechosos.map((s) => [s.id, s]));
+
+// ─── x402: servidor de recursos + facilitador ───────────────────────────────
+
+const facilitator = new HTTPFacilitatorClient({ url: FACILITATOR_URL });
+const resourceServer = new x402ResourceServer(facilitator).register(NETWORK, new ExactStellarScheme());
+
+const cobro = (precio, description) => ({
+  accepts: { scheme: "exact", price: `$${precio}`, network: NETWORK, payTo: PAY_TO },
+  description,
+  mimeType: "application/json",
+});
+
+const rutasPagadas = {};
+for (const p of caso.pistas) rutasPagadas[`GET /pista/${p.id}`] = cobro(p.precio, `Pista ${p.id}: ${p.titulo}`);
+for (const i of caso.interrogatorios) {
+  rutasPagadas[`GET /interrogar/${i.id}`] = cobro(i.precio, `Interrogar a ${sospechosos.get(i.id)?.nombre ?? i.id}`);
+}
+
+/** Dirección G... de quien firmó el pago, leída de la auth entry de la transacción. */
+export function pagadorDesdePayload(paymentPayload) {
+  try {
+    const tx = TransactionBuilder.fromXDR(paymentPayload.payload.transaction, Networks.TESTNET);
+    for (const op of tx.operations) {
+      for (const auth of op.auth ?? []) {
+        const cred = getAddressCredentials(auth.credentials());
+        if (cred) return Address.fromScAddress(cred.address()).toString();
+      }
+    }
+  } catch {
+    // payload inesperado: sin pagador
+  }
+  return undefined;
+}
+
+// Después de cada pago liquidado en Stellar: anotamos quién compró qué.
+resourceServer.onAfterSettle(async (ctx) => {
+  const ruta = ctx.transportContext?.request?.path ?? ctx.paymentPayload.resource?.url ?? "?";
+  registrarCompra({
+    cuenta: ctx.result.payer || pagadorDesdePayload(ctx.paymentPayload) || "desconocida",
+    ruta,
+    monto: Number(ctx.requirements.amount) / 1e7,
+    tx: ctx.result.transaction,
+    hora: new Date().toISOString(),
+  });
+});
+
+// ─── App ────────────────────────────────────────────────────────────────────
+
+const app = express();
+app.set("trust proxy", true); // Railway pone un proxy delante: así vemos la IP real
+app.use(express.json());
+app.use((req, res, next) => {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Expose-Headers", "PAYMENT-REQUIRED, PAYMENT-RESPONSE");
+  next();
+});
+
+// Rutas gratis (van antes del middleware de pago)
+app.get("/", (_req, res) =>
+  res.json({ agencia: caso.titulo, mensaje: "Bienvenido, detective. Empieza por GET /catalogo (es gratis).", catalogo: "/catalogo" }),
+);
+
+app.get("/salud", (_req, res) => res.json({ ok: true, red: NETWORK, compras: estado.compras.length }));
+
+app.get("/catalogo", (_req, res) =>
+  res.json({
+    caso: caso.titulo,
+    historia: caso.historia,
+    red: NETWORK,
+    moneda: "USDC (testnet)",
+    cobraA: PAY_TO,
+    presupuestoTope: CONFIG.presupuestoTope,
+    sospechosos: caso.sospechosos,
+    pistas: caso.pistas.map(({ id, titulo, precio, descripcion }) => ({
+      endpoint: `GET /pista/${id}`, id, titulo, precio: Number(precio), descripcion,
+    })),
+    interrogatorios: caso.interrogatorios.map(({ id, precio }) => ({
+      endpoint: `GET /interrogar/${id}`, sospechoso: id, nombre: sospechosos.get(id)?.nombre, precio: Number(precio),
+    })),
+    acusar: { endpoint: "POST /acusar", precio: Number(caso.acusar.precio), maxIntentos: caso.acusar.maxIntentos, body: { sospechoso: "<id>" } },
+  }),
+);
+
+app.get("/compras/:cuenta", (req, res) => res.json({ cuenta: req.params.cuenta, compras: comprasDe(req.params.cuenta) }));
+
+// A partir de aquí, las rutas listadas en rutasPagadas responden 402 hasta que llegue un pago válido.
+app.use(paymentMiddleware(rutasPagadas, resourceServer));
+
+app.get("/pista/:id", (req, res) => {
+  const p = pistas.get(req.params.id);
+  if (!p) return res.status(404).json({ error: "Esa pista no existe. Revisa GET /catalogo." });
+  res.json({ pista: p.id, titulo: p.titulo, texto: p.texto });
+});
+
+app.get("/interrogar/:id", (req, res) => {
+  const i = interrogatorios.get(req.params.id);
+  if (!i) return res.status(404).json({ error: "Ese sospechoso no existe. Revisa GET /catalogo." });
+  res.json({ sospechoso: i.id, nombre: sospechosos.get(i.id)?.nombre, testimonio: i.texto });
+});
+
+app.listen(PORT, () => {
+  console.log(`🌽 Agencia de Pistas escuchando en el puerto ${PORT}`);
+  console.log(`   Red: ${NETWORK} · Cobra a: ${PAY_TO}`);
+  console.log(`   Facilitador: ${FACILITATOR_URL}`);
+  console.log(`   Datos: ${rutaDatos}`);
+});

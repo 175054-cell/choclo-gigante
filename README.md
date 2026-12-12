@@ -1,0 +1,63 @@
+# 🌽 El Caso del Choclo Gigante
+
+Taller práctico del **Stellar AI Lab - Cusco**. Todo pasa en **testnet**, la red de práctica de Stellar: aquí el dinero no tiene valor real.
+
+La noche antes de la gran feria, a las 10:15 p.m., desapareció del almacén **el choclo más grande de la temporada**. La organización contrató a los mejores detectives de la ciudad: **tu agente de IA**.
+
+Tu agente tiene una billetera con un poco de USDC de prueba. Para investigar, le compra pistas a la **Agencia de Pistas**, una API que cobra cada respuesta con **x402**. Con un presupuesto de **0.04 USDC** no puede comprarlo todo: tiene que pensar qué comprar.
+
+> Todos los personajes y lugares son ficticios.
+
+## Palabras nuevas (léelas una vez, vuelven todo el rato)
+
+| Término | Qué es |
+|---|---|
+| **HTTP 402** | Código de respuesta "Payment Required". El servidor te dice "esto cuesta X" antes de darte el recurso. |
+| **x402** | Protocolo que usa el 402 para que un programa pague solo: recibe el precio, firma el pago y vuelve a pedir el recurso. |
+| **USDC** | Dólar digital (stablecoin). Aquí usamos USDC de testnet, que no vale nada. |
+| **Trustline** | Permiso que tu cuenta de Stellar da para poder recibir un activo, como USDC. Sin trustline no puedes tener USDC. |
+| **Firma / auth entry** | Tu agente no envía la transacción: firma una autorización ("permito transferir 0.002 USDC a la Agencia"). Esa firma es la auth entry. |
+| **Facilitador** | Servicio que toma tu firma, arma la transacción, paga la comisión en XLM y la envía a Stellar. Por eso tu agente **no necesita XLM** para pagar. |
+| **Stellar Expert** | Explorador público de la blockchain. Ahí cualquiera puede ver cada pago. |
+| **Commit / push** | Commit es guardar una foto de tus cambios en Git. Push es subir esas fotos a tu fork en GitHub. |
+
+## Pasos
+
+1. **Haz fork** de este repo (botón *Fork*, arriba a la derecha).
+2. En tu fork: botón verde **Code → Codespaces → Create codespace on main**. Espera a que termine de instalar (1-2 min).
+3. Revisa que todo esté listo:
+   ```bash
+   pnpm check
+   ```
+4. Crea tu cuenta de detective en testnet. El facilitador te dirá el **código del taller**.
+   ```bash
+   pnpm setup:cuenta
+   ```
+5. Abre `agente/mi-detective.js` y completa los 3 `TODO`: nombre y placa, personalidad y estrategia de gasto.
+6. **Commit 1:**
+   ```bash
+   git add agente/mi-detective.js
+   git commit -m "Mi detective: <tu nombre de detective>"
+   ```
+7. Investiga con el agente de IA:
+   ```bash
+   pnpm agente:investigar
+   ```
+   ¿Sin API key del LLM o algo falla? Usa el **modo manual**: tú eliges qué comprar y el pago x402 funciona igual.
+   ```bash
+   pnpm agente:manual
+   ```
+8. Mira el ranking:
+   ```bash
+   pnpm caso:ranking
+   ```
+9. Cierra el caso. Esto genera `INFORME_DETECTIVE.md` con tus compras y los links a Stellar Expert:
+   ```bash
+   pnpm caso:cerrar
+   ```
+10. **Commit 2 y push a tu fork** (el paso más importante: sin esto no entras a premios):
+    ```bash
+    git add INFORME_DETECTIVE.md
+    git commit -m "Caso cerrado: <tu nombre de detective>"
+    git push
+    ```

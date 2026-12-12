@@ -1,0 +1,17 @@
+{
+  "nombre": "El Caso del Choclo Gigante",
+  "agenciaUrl": "https://PENDIENTE.up.railway.app",
+  "red": "stellar:testnet",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "horizonUrl": "https://horizon-testnet.stellar.org",
+  "friendbotUrl": "https://friendbot.stellar.org",
+  "networkPassphrase": "Test SDF Network ; September 2015",
+  "usdc": {
+    "codigo": "USDC",
+    "emisor": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+    "contrato": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA"
+  },
+  "presupuestoTope": 0.04,
+  "maxPasosAgente": 10,
+  "explorer": "https://stellar.expert/explorer/testnet"
+}

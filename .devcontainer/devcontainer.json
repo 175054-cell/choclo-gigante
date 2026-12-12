@@ -1,0 +1,19 @@
+{
+  "name": "El Caso del Choclo Gigante",
+  "image": "mcr.microsoft.com/devcontainers/base:bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "22",
+      "pnpmVersion": "10.17.1"
+    }
+  },
+  "postCreateCommand": "pnpm install && (pnpm check || true)",
+  "customizations": {
+    "vscode": {
+      "openFiles": ["agente/mi-detective.js", "README.md"]
+    },
+    "codespaces": {
+      "openFiles": ["agente/mi-detective.js", "README.md"]
+    }
+  }
+}
