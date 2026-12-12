@@ -97,6 +97,7 @@ export async function investigar() {
 
   const sistema = { role: "system", content: promptSistema(detective, catalogo) };
   let avisos = [];
+  let acusacionCerrada = null; // a quién quiso acusar si la Agencia aún no abría /acusar
 
   for (let paso = 1; paso <= maxPasos; paso++) {
     if (libro.datos.acusaciones.some((a) => a.acierto)) break;
@@ -135,12 +136,18 @@ export async function investigar() {
     const r = d.accion === "acusar" ? await inv.acusar(d.sospechoso) : await inv.comprar(d.endpoint.replace(/^GET /, ""));
     if (!r.pagado) avisos.push(`No se pudo ${quiere}: ${r.rechazado ?? `status ${r.status}`}`);
     if (r.rechazado && d.accion === "acusar") console.log(`  ${c.yellow("!")} ${r.rechazado}`);
-    if (r.rechazado?.includes("todavía no abre")) break;
+    if (r.rechazado?.includes("todavía no abre")) {
+      acusacionCerrada = d.sospechoso;
+      break;
+    }
   }
 
   const final = libro.datos.acusaciones.at(-1);
   console.log(`\n${c.bold("Fin de la investigación.")} Gastaste ${usdc(libro.gastado())} de ${usdc(detective.presupuesto)}.`);
   if (final?.acierto) console.log(c.green("🎉 ¡Caso resuelto!"));
-  else if (!final) console.log(c.yellow("Tu agente no acusó a nadie. Puedes seguir con pnpm agente:manual o ajustar tu estrategia."));
+  else if (acusacionCerrada) {
+    console.log(c.yellow(`Tu agente quiso acusar a ${acusacionCerrada}, pero la Agencia todavía no abre las acusaciones: no se cobró nada.`));
+    console.log(c.yellow("Cuando el facilitador dé la señal, corre de nuevo pnpm agente:investigar: tu agente sigue con lo que ya sabe."));
+  } else if (!final) console.log(c.yellow("Tu agente no acusó a nadie. Puedes seguir con pnpm agente:manual o ajustar tu estrategia."));
   console.log(`Siguiente paso: ${c.bold("pnpm caso:cerrar")}`);
 }
