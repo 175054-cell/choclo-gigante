@@ -10,6 +10,7 @@ import { getAddressCredentials } from "@x402/stellar";
 import { Address, Networks, TransactionBuilder } from "@stellar/stellar-sdk";
 import { ROOT, CONFIG } from "../scripts/lib.mjs";
 import { estado, registrarCompra, comprasDe, rutaDatos } from "./store.mjs";
+import { dispensador } from "./dispensador.mjs";
 
 // ─── Configuración ──────────────────────────────────────────────────────────
 
@@ -115,6 +116,8 @@ app.get("/catalogo", (_req, res) =>
 );
 
 app.get("/compras/:cuenta", (req, res) => res.json({ cuenta: req.params.cuenta, compras: comprasDe(req.params.cuenta) }));
+
+app.use(dispensador);
 
 // A partir de aquí, las rutas listadas en rutasPagadas responden 402 hasta que llegue un pago válido.
 app.use(paymentMiddleware(rutasPagadas, resourceServer));
