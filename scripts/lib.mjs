@@ -7,6 +7,10 @@ import { fileURLToPath } from "node:url";
 import { Asset, Horizon, Keypair, Networks, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+// Carga tu .env (si existe) sin hacer ruido. Las variables ya definidas no se pisan.
+const ENV_PARTICIPANTE = join(ROOT, ".env");
+if (existsSync(ENV_PARTICIPANTE)) process.loadEnvFile(ENV_PARTICIPANTE);
+
 export const CONFIG = JSON.parse(readFileSync(join(ROOT, "config", "caso.json"), "utf8"));
 
 if (CONFIG.red !== "stellar:testnet" || CONFIG.networkPassphrase !== Networks.TESTNET) {
