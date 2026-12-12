@@ -38,12 +38,20 @@ export function crearAcusar({ caso, sal, pagadorDesdePayload }) {
       fallidos += lista.filter((a) => !a.acierto).length;
       const ok = lista.find((a) => a.acierto);
       if (!ok) continue;
-      const gasto = estado.compras.filter((x) => x.cuenta === cuenta).reduce((s, x) => s + x.monto, 0);
-      filas.push({ cuenta, nombre: ok.detective, placa: ok.placa, intento: ok.intento, hora: ok.hora, gasto: Math.round(gasto * 1e7) / 1e7, tx: ok.tx });
+      // Solo cuenta lo gastado hasta acertar (incluidas las acusaciones). Lo comprado después no suma ni resta.
+      const hastaAcertar = estado.compras.filter((x) => x.cuenta === cuenta && x.hora <= ok.hora);
+      const gasto = hastaAcertar.reduce((s, x) => s + x.monto, 0);
+      // Pistas o interrogatorios comprados antes de acertar: así no se premia a quien adivinó.
+      const investigo = hastaAcertar.filter((x) => x.ruta !== "/acusar").length;
+      filas.push({ cuenta, nombre: ok.detective, placa: ok.placa, intento: ok.intento, hora: ok.hora, gasto: Math.round(gasto * 1e7) / 1e7, investigo, tx: ok.tx });
     }
     filas.sort((a, b) => a.intento - b.intento || a.hora.localeCompare(b.hora));
     filas.forEach((f, i) => (f.puesto = i + 1));
-    const eficientes = [...filas].sort((a, b) => a.gasto - b.gasto || a.hora.localeCompare(b.hora)).slice(0, 5);
+    // Detective eficiente: resolvió con al menos una compra de información, gastando lo menos posible hasta acertar.
+    const eficientes = filas
+      .filter((f) => f.investigo > 0)
+      .sort((a, b) => a.gasto - b.gasto || a.hora.localeCompare(b.hora))
+      .slice(0, 5);
     return { ranking: filas, eficientes, intentosFallidos: fallidos, actualizado: new Date().toISOString() };
   }
 

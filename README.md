@@ -73,7 +73,7 @@ Tu agente tiene una billetera con un poco de USDC de prueba. Para investigar, le
     git push
     ```
     Revisa en GitHub que tus commits estén en **tu fork**.
-11. **Reto extra (opcional, premio "Detective eficiente"):** mejora la estrategia de gasto en `agente/mi-detective.js` (TODO 3) para resolver el caso gastando menos, corre de nuevo `pnpm caso:cerrar` y haz el commit 3 y push:
+11. **Reto extra (opcional, premio "Detective eficiente"):** este premio es para quien resuelve el caso **investigando** (al menos una pista o interrogatorio) y gastando lo menos posible **hasta acertar**. Adivinar sin comprar nada no cuenta. Como cada cuenta resuelve el caso una sola vez, si quieres competir piensa tu estrategia de gasto (TODO 3) **antes** de acusar. Para postular, deja en `agente/mi-detective.js` la estrategia que usaste, con un comentario de por qué ahorra, corre de nuevo `pnpm caso:cerrar` y haz el commit 3 y push:
     ```bash
     git add agente/mi-detective.js INFORME_DETECTIVE.md
     git commit -m "Detective eficiente: <tu nombre de detective>"

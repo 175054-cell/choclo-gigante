@@ -26,7 +26,9 @@ datos.ranking.slice(0, 3).forEach((f, i) =>
 );
 if (!datos.ranking.length) console.log(c.dim("  Nadie resolvió el caso."));
 
-step("💡 Detective eficiente (resolvió gastando menos)");
+step("💡 Detective eficiente (investigó y gastó lo menos posible hasta acertar)");
+console.log(c.dim("  Para el premio, revisa además que tenga el commit 3 en su fork."));
+if (!datos.eficientes.length) console.log(c.dim("  Nadie todavía."));
 for (const f of datos.eficientes.slice(0, 3)) console.log(`  · ${f.nombre ?? "Detective"} (placa ${f.placa ?? "?"}): ${f.gasto} USDC`);
 
 step("📊 Cifras");
