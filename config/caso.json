@@ -1,6 +1,6 @@
 {
   "nombre": "El Caso del Choclo Gigante",
-  "agenciaUrl": "https://PENDIENTE.up.railway.app",
+  "agenciaUrl": "https://agencia-production-dfed43a3.up.railway.app",
   "red": "stellar:testnet",
   "rpcUrl": "https://soroban-testnet.stellar.org",
   "horizonUrl": "https://horizon-testnet.stellar.org",
